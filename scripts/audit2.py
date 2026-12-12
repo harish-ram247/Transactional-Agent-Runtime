@@ -2,12 +2,27 @@
 
 import argparse
 import asyncio
+import io
 import json
+from contextlib import redirect_stdout
 from pathlib import Path
 from uuid import uuid4
 
+from txagent.claim_checker import check_output
+from txagent.cli import render_run
 from txagent.experiment import read_artifact, run, schedule_id
 from txagent.runtime import POLICIES
+from txagent.storage import read_events
+
+
+def capture_claim(target: Path):
+    """Capture the usual CLI final output, then give the comparator only that file."""
+    artifact = read_artifact(target)
+    final_output = target / "final-output.txt"
+    with redirect_stdout(io.StringIO()) as stream:
+        render_run(target, "run", False)
+    final_output.write_text(stream.getvalue(), encoding="utf-8")
+    return check_output(final_output, artifact.service_checker)
 
 
 async def main(source: Path, destination: Path, jobs: int) -> None:
@@ -55,6 +70,7 @@ async def main(source: Path, destination: Path, jobs: int) -> None:
                     "fired": fired,
                     "legacy": fresh.checker.model_dump(mode="json"),
                     "service": fresh.service_checker.model_dump(mode="json"),
+                    "claim": capture_claim(target).model_dump(mode="json"),
                     "baseline_matches": (
                         fresh.checker.classification == old.checker.classification
                         and fresh.checker.violations == old.checker.violations
@@ -63,11 +79,17 @@ async def main(source: Path, destination: Path, jobs: int) -> None:
                     else None,
                 }
             except Exception as exc:
+                fired = [
+                    e.data["fault_id"]
+                    for e in read_events(target / "audit.sqlite")
+                    if e.kind == "fault"
+                ]
                 return {
                     "fixture": fixture,
                     "policy": config,
                     "case": name,
                     "scheduled": [f.id for f in spec.faults],
+                    "fired": fired,
                     "error": repr(exc),
                 }
 
