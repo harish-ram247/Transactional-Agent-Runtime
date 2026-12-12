@@ -1,0 +1,38 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.14"
+      - run: uv python install 3.11
+      - run: uv sync --locked --python 3.11
+      - run: uv run --locked ruff check
+      - run: uv run --locked mypy
+      - run: uv run --locked pytest
+      - name: Build and smoke-test Docker image
+        if: runner.os == 'Linux'
+        run: |
+          docker build -t txagent:ci .
+          output=$(docker run --rm txagent:ci run --workflow account --fault crash:profile:effect --fault after:contact:call --out /tmp/smoke)
+          echo "$output"
+          [[ "$output" == *"Checker: complete"* ]]
+      - run: uv run --locked txagent evaluate --out artifacts/ci
+      - name: Check the experiment gates
+        run: >-
+          uv run --locked python -c "import json, pathlib;
+          report = json.loads(pathlib.Path('artifacts/ci/report.json').read_text());
+          baseline, full = (report['configurations'][key] for key in ('C0', 'C5'));
+          assert baseline['scenarios'] == full['scenarios'] == 44;
+          assert baseline['violations'] > full['violations'] == 0;
+          assert report['rollback_fixture']['C5']['violations'] == 0"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-${{ matrix.os }}
+          path: artifacts/ci/report.json
