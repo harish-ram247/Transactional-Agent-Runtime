@@ -37,7 +37,7 @@ foreach ($jobs in 1,2,4,6) {
 }
 
 $env:TXAGENT_MCP_REQUEST_TIMEOUT_SECONDS = '10'
-$order = 'C:\Users\haris\AppData\Local\Temp\txagent-fresh-repro-retry-20261213\artifacts\reproduced\audit\exhaustive\C5\case-042\run-spec.json'
+$order = Join-Path ([IO.Path]::GetTempPath()) 'txagent-fresh-repro-retry-20261213\artifacts\reproduced\audit\exhaustive\C5\case-042\run-spec.json'
 foreach ($jobs in 1,2,4,6) {
     & '.\.venv\Scripts\python.exe' scripts/probe_mcp_timeout.py --source $order --out "artifacts/mcp-timeout-probe-exact/jobs-$jobs/exhaustive" --repetitions 20 --jobs $jobs
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

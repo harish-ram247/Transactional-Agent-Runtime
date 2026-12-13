@@ -1,7 +1,7 @@
 # Next
 
 - Hosted CI remains unconfirmed. This task used the local checkout, which does not establish GitHub Actions run history.
-- Live Ollama was rerun for C0–C5. The commands, verdicts, and telemetry are in [the README](README.md#matched-ollama-rerun-under-the-combined-verdict). The Docker build and smoke were outside this rerun. The configured smoke checks one account fixture in `.github/workflows/ci.yml`.
+- Live Ollama was rerun for C0–C5. The commands, verdicts, and telemetry are in [the README](../README.md#matched-ollama-rerun-under-the-combined-verdict). The Docker build and smoke were outside this rerun. The configured smoke checks one account fixture in the [CI workflow](../.github/workflows/ci.yml).
 
 ## Verification
 

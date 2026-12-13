@@ -2,6 +2,10 @@
 
 A research runtime for simulated order fulfilment, trip booking, and account changes. A scripted or local Ollama agent proposes a plan. The runtime validates it, dispatches tools to SQLite-backed MCP servers, and recovers or compensates failed work. Confirmation follows the workflow's commit point. All effects stay local.
 
+## Project status
+
+This research prototype uses simulated services and covers one family of three workflows spanning order fulfilment, trip booking, and account changes. It is not production software.
+
 ## Run it
 
 Install [uv](https://docs.astral.sh/uv/) and run the following from the project root. Use a fresh output directory for each run.
@@ -56,7 +60,7 @@ All policies share the same plan validator and mock domain rules. `txagent fault
 - **Final-output claim check.** This separate check reads the published claim from captured CLI output and compares it with the service verdict. It ignores the outcome label and does not consult the runtime journal.
 - **Legacy checker.** It also uses the runtime journal and runtime evidence. That layer is needed to detect journal-correctness bugs that leave no trace in service state.
 
-The service-only checker detected **3 of 6** seeded mutants. Adding the separate final-output check detected **5 of 6**. The remaining mutant drops a journal intent while leaving service state and the published claim unchanged. That omission is invisible from service state. Source: the [targeted mutant rerun and captured outputs](AUDIT2.md#six-original-seeded-mutants).
+The service-only checker detected **3 of 6** seeded mutants. Adding the separate final-output check detected **5 of 6**. The remaining mutant drops a journal intent while leaving service state and the published claim unchanged. That omission is invisible from service state. Source: the [targeted mutant rerun and captured outputs](docs/AUDIT2.md#six-original-seeded-mutants).
 
 ## Exhaustive single-fault results
 
@@ -147,7 +151,7 @@ From the project root with the Windows project virtual environment set up, run t
 & '.\.venv\Scripts\python.exe' scripts/compound_table.py artifacts/oracle-audit-final/results.jsonl
 ```
 
-The generators read the existing ledger without changing it. See [AUDIT2.md](AUDIT2.md#commands-and-provenance) for the command that produced the ledger and for the full case listings.
+The generators read the existing ledger without changing it. See [AUDIT2.md](docs/AUDIT2.md#commands-and-provenance) for the command that produced the ledger and for the full case listings.
 
 From a fresh clone, install the locked dependencies and regenerate the scripted ledger and tables:
 
@@ -158,7 +162,7 @@ uv sync --locked
 
 The committed [evaluation specs](evaluation-specs) are sufficient for this step. The script regenerates the evaluation artifacts, checks the manifests, runs the audit, and compares the generated tables with this README. It prints any table diff, preserves partial output, and fails on a mismatch or incomplete run. Use a new `-OutputRoot` for another run.
 
-The script defaults to six concurrent audit jobs and a 30-second MCP request deadline. `-Jobs` changes the audit replay's concurrency, and `-McpRequestTimeoutSeconds` changes the deadline for both stages. On Windows, the script requests that the system stay awake during reproduction and restores the previous state on exit. Windows Modern Standby interrupted earlier runs, including one with the 30-second deadline. The script does not retry failed cases. See the [timeout investigation](MCP-TIMEOUT.md) for the failure logs and fresh-clone results.
+The script defaults to six concurrent audit jobs and a 30-second MCP request deadline. `-Jobs` changes the audit replay's concurrency, and `-McpRequestTimeoutSeconds` changes the deadline for both stages. On Windows, the script requests that the system stay awake during reproduction and restores the previous state on exit. Windows Modern Standby interrupted earlier runs, including one with the 30-second deadline. The script does not retry failed cases. See the [timeout investigation](docs/MCP-TIMEOUT.md) for the failure logs and fresh-clone results.
 
 Allow about 13 minutes for one run after `uv sync --locked` on comparable hardware. The standalone fresh-clone measurement on this Windows host was 12 minutes 31 seconds. All three fresh clones with the Windows guard passed and matched both README tables exactly. Those clones ran concurrently and each took about 26 minutes. Windows logged one standby interval during those runs, and all three kept writing artifacts during it.
 
@@ -179,11 +183,12 @@ The catalog comes from [`matrix()` and `rollback_matrix()`](src/txagent/faults.p
 
 ## Limits
 
-- The harness injects faults at known checkpoints and supplies the restart after an injected crash. The results cover those simulated checkpoints and service contracts.
-- Compound cases are seeded triples. In **253 of 432** policy–case executions, fewer than the scheduled faults fired. The coverage probe counted those cases from `artifacts/oracle-audit-final/results.jsonl`; its command is in [NEXT.md](NEXT.md).
-- In the scripted order main and all-compound tables, the C4-to-C5 verdict change is the `false_success:claim:call` case in each cohort. The comparison probe in [NEXT.md](NEXT.md) identified those changes. They measure handling of an injected claim.
+- The fault model covers only injected faults at known checkpoints. The harness supplies the restart after an injected crash. An unscheduled MCP timeout followed by a closed stream falls outside the fault model. The worker exits with code `1`, the harness does not restart it, and the run is reported as an error. The saved journal may allow `txagent recover` on a durable run. Recovery after this failure was not tested. See the [timeout investigation](docs/MCP-TIMEOUT.md#windows-power-evidence).
+- `scripts/reproduce.ps1` is Windows-only. It requests that Windows stay awake and sets a 30-second MCP request deadline. The runtime default is 10 seconds. The script passed in 3 of 3 fresh clones with that setup. The earlier timeout-only series passed 2 of 3. The samples are too small to attribute the improvement to the keep-awake request. [Fresh-clone results](docs/MCP-TIMEOUT.md#fresh-clone-verification)
+- Compound cases are seeded triples. In **253 of 432** policy–case executions, fewer than the scheduled faults fired. The coverage probe counted those cases from `artifacts/oracle-audit-final/results.jsonl`. Its command is in [NEXT.md](docs/NEXT.md#exposure-and-verdict-probe).
+- In the scripted order main and all-compound tables, the C4-to-C5 verdict change is the `false_success:claim:call` case in each cohort. These changes measure handling of an injected claim. [Comparison probe](docs/NEXT.md#exposure-and-verdict-probe)
 - Repair-required means a repair was reported while partial service effects remained. It does not verify that a repair happened. Zero invariant violations can coexist with unresolved work.
-- The scripted audit above did not invoke Ollama. A separate matched model rerun is reported below; its claim behavior should not be attributed to the scripted experiment.
+- The Ollama experiment runs separately from `scripts/reproduce.ps1`. It requires a local Ollama server and the pinned model. [Ollama configuration and results](#matched-ollama-rerun-under-the-combined-verdict)
 - Hosted CI has not been confirmed. The configured Docker smoke test runs one account-change fixture and checks the printed verdict ([workflow definition](.github/workflows/ci.yml)). The Docker listing command below is a separate startup check.
 
 ## Local Ollama comparison

@@ -1,6 +1,6 @@
 # txagent audit
 
-Scope: the code and artifacts in `D:\Projects\Transactional Agent`. This audit did not edit existing source, tests, matrix definitions, oracle/checker, README, or archived experiment artifacts. The fresh evaluation used a temporary output directory so as not to overwrite the reference run.
+Scope: the code and artifacts in `<project-root>`. This audit did not edit existing source, tests, matrix definitions, oracle/checker, README, or archived experiment artifacts. The fresh evaluation used a temporary output directory so as not to overwrite the reference run.
 
 ## 1. Reproduction and README comparison
 
@@ -26,7 +26,7 @@ Checked 43 packages in 381ms
 ```text
 ============================= test session starts =============================
 platform win32 -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
-rootdir: D:\Projects\Transactional Agent
+rootdir: <project-root>
 configfile: pyproject.toml
 testpaths: tests
 plugins: anyio-4.16.0
@@ -49,7 +49,7 @@ uv run txagent evaluate --out $auditOut
 ```
 
 ```text
-AUDIT_EVAL_OUT=C:\Users\haris\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{b4d198e2-831a-4c7b-ae88-81cb99a07d86}\Temp\txagent-audit-20261212-exhaustive
+AUDIT_EVAL_OUT=%TEMP%\txagent-audit-20261212-exhaustive
 Design: exhaustive
 Config  Cases  Violations    Rate  Repair  Unrecovered  Duplicate  False  Calls avg  ms avg
 C0         44          40   90.9%       0           34          5      6       3.93  1342.9
@@ -122,8 +122,8 @@ Additional realistic mutants to try, **proposed only**:
 
 ```text
 ============================= test session starts =============================
-platform win32 -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- D:\Projects\Transactional Agent\.venv\Scripts\python.exe
-rootdir: D:\Projects\Transactional Agent
+platform win32 -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- <project-root>\.venv\Scripts\python.exe
+rootdir: <project-root>
 configfile: pyproject.toml
 testpaths: tests
 plugins: anyio-4.16.0
