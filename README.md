@@ -10,6 +10,17 @@ This research prototype uses simulated services and covers one family of three w
 
 The [verified CI run for `7b5767f`](https://github.com/harish-ram247/Transactional-Agent-Runtime/actions/runs/49081333117) passed on both `ubuntu-latest` and `windows-latest`. See the [v0.1.0 release notes](docs/RELEASE-v0.1.0.md) for reproduction steps and known limits.
 
+## Results summary
+
+- **Single-fault order fulfilment.** The combined checker recorded 19 invariant violations in 44 C0 cases and zero in 44 C5 cases. C5 still recorded two repair-required outcomes. Source: `scripts/headline_table.py artifacts/oracle-audit-final/results.jsonl`.
+- **Exposure-matched compound faults.** Across 72 cases per policy, C3 recorded 18 invariant violations, C4 recorded one, and C5 recorded zero. C5 recorded nine repair-required outcomes. Source: `scripts/compound_table.py artifacts/oracle-audit-final/results.jsonl`.
+- **Ollama final claims.** C0 published 22 false successes across 44 matched main cases, including one injected claim. C5 published zero across 44. Source: `scripts/ollama_table.py artifacts/ollama-combined artifacts/ollama-combined-extra --reference evaluation-specs/exhaustive/evaluation-spec.json`.
+- **Adaptive Ollama study.** There was no measurable outcome benefit at higher cost, and the runtime rejected 46 of 90 proposals. Each arm completed 18 of 18 runs and agreed with service state in 18 of 18 (95% Wilson interval 82.41%–100.00% for each proportion). The sample consisted of six trials per workflow and arm (6/6 per cell, 95% Wilson interval 60.97%–100.00%). Mean runtime was 1.140 s fixed and 3.956 s adaptive. Source: `scripts/adaptive_statistics.py artifacts/v0.2.0-adaptive-matched/trials.jsonl`. [Study design and breakdown](docs/RELEASE-v0.2.0.md#matched-ollama-study)
+
+## Stateful fault testing
+
+The order, trip, and account Hypothesis tests require a service verdict with no violations (`assert not verdict.violations`) and check that the published outcome matches the service classification. They accept `repair_required` with violation-free partial state or no effects. They also require fired fault IDs to be unique and scheduled. All three tests rejected the existing missing-key mutant, finding duplicate effects after a timeout in the workflow or rollback. The mutant was applied through a temporary pytest hook, and the normal tests are unchanged. [Assertions, settings, and counterexamples](docs/RELEASE-v0.2.0.md#stateful-fault-tests)
+
 ## Run it
 
 Install [uv](https://docs.astral.sh/uv/) and run the following from the project root. Use a fresh output directory for each run.
@@ -187,6 +198,7 @@ The catalog comes from [`matrix()` and `rollback_matrix()`](src/txagent/faults.p
 
 ## Limits
 
+- The adaptive study did not exercise model-chosen alternative paths. It observed no withdrawal proposals or accepted alternative choices. [Adaptive study and scope](docs/RELEASE-v0.2.0.md#observed-results)
 - The fault model covers only injected faults at known checkpoints. The harness supplies the restart after an injected crash. An unscheduled MCP timeout followed by a closed stream falls outside the fault model. The worker exits with code `1`, the harness does not restart it, and the run is reported as an error. The saved journal may allow `txagent recover` on a durable run. Recovery after this failure was not tested. See the [timeout investigation](docs/MCP-TIMEOUT.md#windows-power-evidence).
 - `scripts/reproduce.ps1` is Windows-only. It requests that Windows stay awake and sets a 30-second MCP request deadline. The runtime default is 10 seconds. The script passed in 3 of 3 fresh clones with that setup. The earlier timeout-only series passed 2 of 3. The samples are too small to attribute the improvement to the keep-awake request. [Fresh-clone results](docs/MCP-TIMEOUT.md#fresh-clone-verification)
 - Compound cases are seeded triples. In **253 of 432** policy–case executions, fewer than the scheduled faults fired. The coverage probe counted those cases from `artifacts/oracle-audit-final/results.jsonl`. Its command is in [NEXT.md](docs/NEXT.md#exposure-and-verdict-probe).
