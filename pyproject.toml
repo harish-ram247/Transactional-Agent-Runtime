@@ -1,6 +1,6 @@
 [project]
 name = "transactional-agent-runtime"
-version = "0.1.0"
+version = "0.2.0"
 description = "A deterministic transaction runtime and fault experiment for MCP tool workflows"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -10,7 +10,7 @@ dependencies = ["mcp>=1.20,<2", "pydantic>=2.11,<3"]
 txagent = "txagent.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8,<10", "ruff>=0.11,<1", "mypy>=1.15,<3"]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1", "mypy>=1.15,<3", "hypothesis>=6,<7"]
 
 [build-system]
 requires = ["hatchling"]
