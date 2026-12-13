@@ -1,11 +1,15 @@
 param(
     [string]$OutputRoot = 'artifacts/reproduced',
-    [ValidateRange(1, 12)][int]$Jobs = 6
+    [ValidateRange(1, 12)][int]$Jobs = 6,
+    [ValidateRange(1, 300)][int]$McpRequestTimeoutSeconds = 30
 )
 
 $ErrorActionPreference = 'Stop'
+$previousTimeout = [Environment]::GetEnvironmentVariable('TXAGENT_MCP_REQUEST_TIMEOUT_SECONDS')
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
+    $env:TXAGENT_MCP_REQUEST_TIMEOUT_SECONDS = "$McpRequestTimeoutSeconds"
+    Write-Output "Reproduction settings: jobs=$Jobs, MCP request timeout=${McpRequestTimeoutSeconds}s"
     if (-not [IO.Path]::IsPathRooted($OutputRoot)) {
         $OutputRoot = Join-Path (Get-Location) $OutputRoot
     }
@@ -43,5 +47,6 @@ try {
     }
     if ($mismatches.Count) { throw "README differences: $($mismatches -join ', ')" }
 } finally {
+    [Environment]::SetEnvironmentVariable('TXAGENT_MCP_REQUEST_TIMEOUT_SECONDS', $previousTimeout)
     Pop-Location
 }

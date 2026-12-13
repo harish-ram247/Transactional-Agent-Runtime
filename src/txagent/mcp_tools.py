@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import os
 import sys
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
@@ -28,6 +29,19 @@ class Lookup(StrictModel):
 
 class TransportError(Exception):
     """The client cannot determine what effect, if any, was applied."""
+
+
+def request_timeout() -> timedelta:
+    """Read the MCP request deadline, including in a fresh crash worker."""
+    variable = "TXAGENT_MCP_REQUEST_TIMEOUT_SECONDS"
+    message = f"{variable} must be an integer from 1 to 300"
+    try:
+        seconds = int(os.environ.get(variable, "10"))
+    except ValueError as exc:
+        raise ValueError(message) from exc
+    if not 1 <= seconds <= 300:
+        raise ValueError(message)
+    return timedelta(seconds=seconds)
 
 
 def service_server(service: str, root: Path) -> Server:
@@ -106,7 +120,7 @@ async def connect(
     root: Path, transport: str, services: tuple[str, ...] = SERVICES
 ) -> AsyncIterator[ToolClient]:
     sessions = {}
-    timeout = timedelta(seconds=10)
+    timeout = request_timeout()
     execution_error: Exception | None = None
     async with AsyncExitStack() as stack:
         for service in services:
