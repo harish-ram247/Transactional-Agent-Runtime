@@ -100,7 +100,7 @@ uv sync --locked
 
 ### Timeout only, before the Windows guard
 
-These runs used commit `ac90ddc1f6e3438f6f2f11b9dbbbcf251f89423f`, six audit jobs, and a 30-second request deadline. Raw transcripts are `%TEMP%\txagent-mcp-deadline-20261213-<attempt>\reproduce.transcript.txt`.
+These runs used commit `8fa2f73ee17f84178ff53ee84d769cb2ec1f9859`, six audit jobs, and a 30-second request deadline. Raw transcripts are `%TEMP%\txagent-mcp-deadline-20261213-<attempt>\reproduce.transcript.txt`.
 
 | Attempt | Elapsed | Outcome | Headline table | Compound table |
 | ---: | ---: | --- | --- | --- |
@@ -112,7 +112,7 @@ Attempts 2 and 3 each produced 883 audit rows with no ledger errors. Attempt 3's
 
 ### Scoped Windows guard and configurable timeout
 
-The following three independent fresh clones ran concurrently from commit `1744ef13f2524e165397f0d226c5bb8341f4e0f8`. Each used six audit jobs and a 30-second request deadline. Each transcript confirmed the Windows keep-awake request was active. The elapsed times include competition from the other runs and are unsuitable as standalone estimates. Raw transcripts are `%TEMP%\txagent-awake-repro-20261213-<attempt>\reproduce.transcript.txt`.
+The following three independent fresh clones ran concurrently from commit `ec4a347d300f08fd5b0961f3c1de0fa37dc5464a`. Each used six audit jobs and a 30-second request deadline. Each transcript confirmed the Windows keep-awake request was active. The elapsed times include competition from the other runs and are unsuitable as standalone estimates. Raw transcripts are `%TEMP%\txagent-awake-repro-20261213-<attempt>\reproduce.transcript.txt`.
 
 | Attempt | Elapsed | Outcome | Headline table | Compound table |
 | ---: | ---: | --- | --- | --- |
@@ -138,7 +138,7 @@ Ruff printed `All checks passed!`. Mypy printed `Success: no issues found in 13 
 
 ```powershell
 git diff pre-oracle-refactor -- src/txagent/faults.py src/txagent/domain.py src/txagent/experiment.py src/txagent/runtime.py src/txagent/checker.py src/txagent/legacy_checker.py src/txagent/storage.py tests/test_runtime.py tests/test_expansion.py tests/test_ollama.py
-git diff 44d5a8e -- evaluation-specs src tests scripts/audit2.py ':!src/txagent/mcp_tools.py' ':!tests/test_mcp_timeout.py'
+git diff 63254c6 -- evaluation-specs src tests scripts/audit2.py ':!src/txagent/mcp_tools.py' ':!tests/test_mcp_timeout.py'
 ```
 
 Both commands exited `0` with empty output. The second command includes the manifests and final-output checker added before this investigation and after the tag. The scoped request-deadline change is visible in `git diff pre-oracle-refactor -- src/txagent/mcp_tools.py`.

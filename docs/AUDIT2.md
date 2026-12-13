@@ -4,8 +4,8 @@
 
 - OS: Microsoft Windows NT 10.0.26300.0 (`Windows-10-10.0.26300-SP0`).
 - Python: 3.11.18 from the project virtual environment.
-- Startup `HEAD` and `pre-oracle-refactor`: `cfdb7f76295e4ce861216afa915eaf1d4543a3c7`.
-- Implementation commit: `117fcd1ee08b130fd695a944dfe8c853efd64b38`. The final campaign ran the implementation contents recorded by this commit. The report is committed separately.
+- Startup `HEAD` and `pre-oracle-refactor`: `3bf01e40cee811dd1345fa29c046f5b16d5cea8a`.
+- Implementation commit: `0e50c7b04476e7653283cb3d1bf17d17bc24590e`. The final campaign ran the implementation contents recorded by this commit. The report is committed separately.
 
 ```powershell
 git status

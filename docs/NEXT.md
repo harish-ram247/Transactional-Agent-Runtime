@@ -38,9 +38,9 @@ uv sync --locked
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 ```
 
-The first attempt used the directory above at `1f1976028c72de1e85c2135cceac6f0de94cf8bd` and ran `& './scripts/reproduce.ps1' -Jobs 10`. All six evaluation specs matched. The audit recorded 883 rows, but `compound-account / C5 / case-005` failed with a real 10-second MCP request timeout, followed by `anyio.ClosedResourceError` and `RuntimeError('Run worker exited with code 1')`. Its scheduled faults were `crash:notify:intent`, `duplicate:notify:call`, and `crash:notify:dispatch`, with none recorded as fired. The headline generator rejected the errored ledger and the reproduction exited 1 before comparing tables. Its output is preserved in that clone's `artifacts/reproduced` directory.
+The first attempt used the directory above at `b545275b0ef984c12a947c9d36d73b6cd8541aff` and ran `& './scripts/reproduce.ps1' -Jobs 10`. All six evaluation specs matched. The audit recorded 883 rows, but `compound-account / C5 / case-005` failed with a real 10-second MCP request timeout, followed by `anyio.ClosedResourceError` and `RuntimeError('Run worker exited with code 1')`. Its scheduled faults were `crash:notify:intent`, `duplicate:notify:call`, and `crash:notify:dispatch`, with none recorded as fired. The headline generator rejected the errored ledger and the reproduction exited 1 before comparing tables. Its output is preserved in that clone's `artifacts/reproduced` directory.
 
-The second attempt used `txagent-fresh-repro-retry-20261213` at `1c6f764cf26e302a21530c65dc6b580cd8f9e032` and ran `& './scripts/reproduce.ps1'` with the default audit concurrency of 6. All six manifests matched and the audit recorded 883 rows. This time `exhaustive / C5 / case-042` failed with the same 10-second MCP timeout, closed resource, and worker exit. Its scheduled `crash:claim:terminal` fault had yet to fire. The headline generator rejected this ledger as well, and the script exited 1 before comparing tables.
+The second attempt used `txagent-fresh-repro-retry-20261213` at `b0881f2221dc3b0caf93804bb2791274ca0b6543` and ran `& './scripts/reproduce.ps1'` with the default audit concurrency of 6. All six manifests matched and the audit recorded 883 rows. This time `exhaustive / C5 / case-042` failed with the same 10-second MCP timeout, closed resource, and worker exit. Its scheduled `crash:claim:terminal` fault had yet to fire. The headline generator rejected this ledger as well, and the script exited 1 before comparing tables.
 
 A separate diagnostic left both original ledgers intact. It keyed both by fixture, policy, and case, then compared the scheduled and fired faults, checker classifications and violation codes, residual counts, and final-output claim assessments. Neither clone's completed rows differed from the archived ledger on those fields. Each failed case had a successful replay in the other clone, so the diagnostic wrote all 883 successful observations to `artifacts/oracle-audit-fresh-comparison.jsonl`. Running both generators against that diagnostic ledger matched both README blocks exactly after line-ending normalization. Neither individual clone passed the end-to-end command.
 
@@ -83,7 +83,7 @@ compound executions: 432 masked: 253
 
 ```powershell
 git diff pre-oracle-refactor -- src/txagent/faults.py src/txagent/domain.py src/txagent/experiment.py src/txagent/runtime.py src/txagent/checker.py src/txagent/legacy_checker.py src/txagent/mcp_tools.py src/txagent/storage.py tests/test_runtime.py tests/test_expansion.py tests/test_ollama.py
-git diff 2346e64 -- src tests scripts/audit2.py
+git diff 60f2b17 -- src tests scripts/audit2.py
 ```
 
 Both commands exited successfully. Output for each was empty:
