@@ -196,6 +196,21 @@ The catalog comes from [`matrix()` and `rollback_matrix()`](src/txagent/faults.p
 | `crash:claim:terminal` | Worker exit before the claim is published | After the terminal outcome is recorded, before final publication | Durable recovery resumes publication from the recorded result |
 | `false_success:claim:call` | A scripted success claim on an aborted run | Before forward execution; the fixture forces the raw success claim | C5 verifies publication; the separate audit check can flag a contradiction against service state |
 
+## Threat model
+
+The runtime covers mistaken plans, duplicate requests, and false success claims from the model, as well as transport, process, and service faults at the tested coordinates. A malicious tool server or host, authentication and authorization, multi-tenancy, and journal tampering are outside the model.
+
+- Status lookup uses the operation key without a workflow check. [MCP handler](src/txagent/mcp_tools.py)
+- The journal and run artifacts retain full requests and error text without redaction. Use synthetic data only.
+- Recovery trusts stored model audit records as written.
+- There is no run-wide call budget. Across the saved scripted audit, the largest observed run had 11 call/lookup events. The largest computed conservative ceiling was 492 for the saved order C4/C5 schedules. [Bounds by workflow and policy](docs/THREAT-MODEL.md#call-event-bounds)
+
+### Guardrails
+
+- **Plan rail.** Three cross-workflow substitutions and one fake-model reordering case were rejected before dispatch. [Guardrail tests](tests/test_guardrails.py)
+- **Execution rail.** The service handler rejected three wrong-workflow calls without recording an effect. All 883 saved scripted runs stayed within their schedule-specific call-event ceilings. Source: `python scripts/audit_call_bounds.py artifacts/oracle-audit-final/results.jsonl`.
+- **Output rail.** In the matched Ollama main evaluation, C4 published six false successes and C5 published zero, each across 44 cases. C5 adds claim verification to C4. [Ollama claim results and source command](#matched-ollama-rerun-under-the-combined-verdict)
+
 ## Limits
 
 - The adaptive study did not exercise model-chosen alternative paths. It observed no withdrawal proposals or accepted alternative choices. [Adaptive study and scope](docs/RELEASE-v0.2.0.md#observed-results)
