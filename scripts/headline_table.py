@@ -3,13 +3,24 @@
 import argparse
 from pathlib import Path
 
-from _audit_tables import POLICIES, VERDICTS, counts, load_rows, table, unrecovered_marker, verdict
+from _audit_tables import (
+    POLICIES,
+    VERDICTS,
+    counts,
+    issue_counts,
+    load_rows,
+    table,
+    unrecovered_marker,
+    verdict,
+)
 
 HEADERS = (
     "Workflow",
     "Policy",
     "Cases",
     *VERDICTS,
+    "State violations",
+    "False-claim cases",
     "Duplicate-effect cases",
     "Not cleanly resolved",
     "Unrecovered marker",
@@ -49,6 +60,7 @@ def render(path: Path) -> str:
                     policy,
                     len(selected),
                     *counts(selected),
+                    *issue_counts(selected),
                     sum("duplicate_effect" in r["service"]["violations"] for r in selected),
                     sum(verdict(r) not in ("complete", "clean_abort") for r in selected),
                     sum(map(unrecovered_marker, selected)),

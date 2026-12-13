@@ -1,0 +1,38 @@
+{
+  "configurations": [
+    "C5"
+  ],
+  "design": "seeded",
+  "faults_per_trial": 3,
+  "model": null,
+  "rollback_ids": [],
+  "scenario_ids": [
+    "crash:reserve:dispatch+before:ship:call+duplicate:capture:call",
+    "permanent:ship:call+crash:capture:effect+crash:notify:dispatch",
+    "permanent:reserve:call+crash:notify:intent+after:authorize:call",
+    "crash:authorize:result+crash:reserve:dispatch+crash:capture:effect",
+    "crash:notify:dispatch+crash:capture:effect+crash:reserve:dispatch",
+    "permanent:capture:call+duplicate:notify:call+after:capture:call",
+    "crash:ship:dispatch+duplicate:capture:call+crash:ship:effect",
+    "crash:authorize:effect+permanent:ship:call+permanent:authorize:call",
+    "permanent:authorize:call+crash:reserve:intent+after:ship:call",
+    "crash:reserve:result+permanent:capture:call+crash:ship:intent",
+    "crash:authorize:result+crash:ship:result+before:notify:call",
+    "crash:capture:effect+duplicate:capture:call+duplicate:ship:call",
+    "crash:reserve:result+crash:capture:dispatch+crash:capture:effect",
+    "crash:capture:dispatch+duplicate:capture:call+duplicate:reserve:call",
+    "before:ship:call+before:reserve:call+crash:capture:dispatch",
+    "permanent:authorize:call+crash:notify:dispatch+crash:reserve:intent",
+    "permanent:stock:call+after:notify:call+permanent:ship:call",
+    "crash:reserve:result+permanent:authorize:call+before:notify:call",
+    "crash:ship:result+permanent:authorize:call+duplicate:ship:call",
+    "duplicate:reserve:call+crash:notify:intent+crash:authorize:effect",
+    "duplicate:authorize:call+duplicate:reserve:call+crash:capture:intent",
+    "duplicate:reserve:call+duplicate:notify:call+after:authorize:call",
+    "before:capture:call+crash:capture:result+permanent:notify:call",
+    "crash:capture:dispatch+permanent:notify:call+crash:ship:intent"
+  ],
+  "seed": 70,
+  "transport": "memory",
+  "workflow": "order-fulfilment/v1"
+}

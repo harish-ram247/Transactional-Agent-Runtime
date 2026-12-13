@@ -1,0 +1,38 @@
+{
+  "configurations": [
+    "C5"
+  ],
+  "design": "seeded",
+  "faults_per_trial": 3,
+  "model": null,
+  "rollback_ids": [],
+  "scenario_ids": [
+    "crash:profile:result+permanent:commit_account:call+crash:notify:dispatch",
+    "crash:commit_account:intent+crash:claim:terminal+before:profile:call",
+    "crash:profile:intent+duplicate:contact:call+crash:commit_account:effect",
+    "after:commit_account:call+crash:profile:result+crash:claim:terminal",
+    "crash:claim:terminal+crash:profile:result+crash:commit_account:intent",
+    "crash:notify:intent+duplicate:notify:call+crash:notify:dispatch",
+    "crash:commit_account:result+crash:notify:dispatch+before:notify:call",
+    "before:commit_account:call+crash:commit_account:intent+crash:contact:intent",
+    "crash:contact:intent+crash:profile:effect+duplicate:commit_account:call",
+    "after:contact:call+crash:notify:intent+crash:commit_account:effect",
+    "after:commit_account:call+after:notify:call+permanent:notify:call",
+    "crash:claim:terminal+crash:notify:dispatch+crash:commit_account:dispatch",
+    "after:contact:call+crash:notify:result+crash:claim:terminal",
+    "crash:notify:result+crash:notify:dispatch+crash:profile:dispatch",
+    "permanent:commit_account:call+permanent:profile:call+crash:notify:result",
+    "crash:contact:intent+crash:profile:effect+crash:commit_account:intent",
+    "after:profile:call+crash:commit_account:intent+before:profile:call",
+    "after:contact:call+crash:contact:intent+crash:profile:effect",
+    "after:notify:call+crash:contact:intent+crash:commit_account:dispatch",
+    "crash:profile:dispatch+before:commit_account:call+before:contact:call",
+    "crash:contact:dispatch+crash:profile:dispatch+crash:notify:effect",
+    "crash:profile:dispatch+duplicate:contact:call+permanent:contact:call",
+    "permanent:notify:call+false_success:claim:call+after:commit_account:call",
+    "crash:notify:result+crash:commit_account:effect+crash:profile:result"
+  ],
+  "seed": 70,
+  "transport": "memory",
+  "workflow": "account-change/v1"
+}

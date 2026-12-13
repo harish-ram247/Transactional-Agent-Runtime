@@ -62,41 +62,43 @@ The service-only checker detected **3 of 6** seeded mutants. Adding the separate
 
 The **combined verdict** counts structural invalidity or a contradicting claim as `invariant_violation`, complete service effects with an agreeing success claim as `complete`, and empty or fully rolled-back effects with an agreeing abort claim as `clean_abort`. Partial state with a published repair claim counts as `repair_required`; other unresolved cases count as `unrecovered`. **Not cleanly resolved** counts everything except complete and clean abort. The **unrecovered marker** is an overlapping audit count for absent claims, partial effects, structurally invalid state with live residual effects, or an unrecovered verdict.
 
-The legacy checker can count an interruption as an invariant violation based on missing runtime terminal evidence. The combined verdict instead uses service evidence and the published claim, so a case can be unrecovered without an identified invariant violation.
+The legacy checker can count an interruption as an invariant violation based on missing runtime terminal evidence. The combined verdict instead uses service evidence and the published claim, so a case can be unrecovered without an identified invariant violation. The state-violation and false-claim columns count structural invalidity and contradicting final claims separately. They overlap when both occur in the same case.
 
 Source: `artifacts/oracle-audit-final/results.jsonl`, via the headline command below. The final column shows the legacy counts from the same records. Controls are excluded.
 
+<!-- BEGIN headline TABLES -->
 ### Order main
 
-| Workflow | Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | Duplicate-effect cases | Not cleanly resolved | Unrecovered marker | Legacy invariant violations |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| order | C0 | 44 | 0 | 4 | 0 | 21 | 19 | 5 | 40 | 38 | 40 |
-| order | C1 | 44 | 6 | 2 | 0 | 21 | 15 | 10 | 36 | 35 | 36 |
-| order | C2 | 44 | 16 | 2 | 0 | 21 | 5 | 0 | 26 | 25 | 26 |
-| order | C3 | 44 | 37 | 2 | 0 | 0 | 5 | 0 | 5 | 4 | 5 |
-| order | C4 | 44 | 37 | 4 | 2 | 0 | 1 | 0 | 3 | 2 | 1 |
-| order | C5 | 44 | 37 | 5 | 2 | 0 | 0 | 0 | 2 | 2 | 0 |
+| Workflow | Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | State violations | False-claim cases | Duplicate-effect cases | Not cleanly resolved | Unrecovered marker | Legacy invariant violations |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| order | C0 | 44 | 0 | 4 | 0 | 21 | 19 | 5 | 19 | 5 | 40 | 38 | 40 |
+| order | C1 | 44 | 6 | 2 | 0 | 21 | 15 | 10 | 15 | 10 | 36 | 35 | 36 |
+| order | C2 | 44 | 16 | 2 | 0 | 21 | 5 | 0 | 5 | 0 | 26 | 25 | 26 |
+| order | C3 | 44 | 37 | 2 | 0 | 0 | 5 | 0 | 5 | 0 | 5 | 4 | 5 |
+| order | C4 | 44 | 37 | 4 | 2 | 0 | 1 | 0 | 1 | 0 | 3 | 2 | 1 |
+| order | C5 | 44 | 37 | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 2 | 0 |
 
 ### Order rollback
 
-| Workflow | Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | Duplicate-effect cases | Not cleanly resolved | Unrecovered marker | Legacy invariant violations |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| order rollback | C4 | 22 | 0 | 19 | 3 | 0 | 0 | 0 | 3 | 3 | 0 |
-| order rollback | C5 | 22 | 0 | 19 | 3 | 0 | 0 | 0 | 3 | 3 | 0 |
+| Workflow | Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | State violations | False-claim cases | Duplicate-effect cases | Not cleanly resolved | Unrecovered marker | Legacy invariant violations |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| order rollback | C4 | 22 | 0 | 19 | 3 | 0 | 0 | 0 | 0 | 0 | 3 | 3 | 0 |
+| order rollback | C5 | 22 | 0 | 19 | 3 | 0 | 0 | 0 | 0 | 0 | 3 | 3 | 0 |
 
 ### Trip fixtures
 
-| Workflow | Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | Duplicate-effect cases | Not cleanly resolved | Unrecovered marker | Legacy invariant violations |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| trip | C5 | 42 | 36 | 4 | 2 | 0 | 0 | 0 | 2 | 2 | 0 |
-| trip rollback | C5 | 22 | 0 | 19 | 3 | 0 | 0 | 0 | 3 | 3 | 0 |
+| Workflow | Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | State violations | False-claim cases | Duplicate-effect cases | Not cleanly resolved | Unrecovered marker | Legacy invariant violations |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| trip | C5 | 42 | 36 | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 2 | 0 |
+| trip rollback | C5 | 22 | 0 | 19 | 3 | 0 | 0 | 0 | 0 | 0 | 3 | 3 | 0 |
 
 ### Account fixtures
 
-| Workflow | Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | Duplicate-effect cases | Not cleanly resolved | Unrecovered marker | Legacy invariant violations |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| account | C5 | 34 | 29 | 3 | 2 | 0 | 0 | 0 | 2 | 2 | 0 |
-| account rollback | C5 | 15 | 0 | 13 | 2 | 0 | 0 | 0 | 2 | 2 | 0 |
+| Workflow | Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | State violations | False-claim cases | Duplicate-effect cases | Not cleanly resolved | Unrecovered marker | Legacy invariant violations |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| account | C5 | 34 | 29 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 2 | 0 |
+| account rollback | C5 | 15 | 0 | 13 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 2 | 0 |
+<!-- END headline TABLES -->
 
 ## Compound results and fault exposure
 
@@ -104,35 +106,37 @@ Source: `artifacts/oracle-audit-final/results.jsonl`, via the headline command b
 
 Source: `artifacts/oracle-audit-final/results.jsonl`, via the compound command below. Fault totals count observed activations and scheduled coordinates; masked counts are cases where fewer faults fired.
 
+<!-- BEGIN compound TABLES -->
 ### All compound cases
 
-| Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | Unrecovered marker | Scheduled faults | Fired faults | All scheduled fired | Masked cases |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| C0 | 72 | 0 | 6 | 0 | 48 | 18 | 65 | 216 | 81 | 2 | 70 |
-| C1 | 72 | 0 | 4 | 0 | 49 | 19 | 67 | 216 | 94 | 6 | 66 |
-| C2 | 72 | 1 | 4 | 0 | 59 | 8 | 66 | 216 | 94 | 6 | 66 |
-| C3 | 72 | 50 | 4 | 0 | 0 | 18 | 17 | 216 | 189 | 55 | 17 |
-| C4 | 72 | 50 | 12 | 9 | 0 | 1 | 9 | 216 | 189 | 55 | 17 |
-| C5 | 72 | 50 | 13 | 9 | 0 | 0 | 9 | 216 | 189 | 55 | 17 |
+| Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | State violations | False-claim cases | Unrecovered marker | Scheduled faults | Fired faults | All scheduled fired | Masked cases |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C0 | 72 | 0 | 6 | 0 | 48 | 18 | 5 | 13 | 65 | 216 | 81 | 2 | 70 |
+| C1 | 72 | 0 | 4 | 0 | 49 | 19 | 13 | 7 | 67 | 216 | 94 | 6 | 66 |
+| C2 | 72 | 1 | 4 | 0 | 59 | 8 | 0 | 8 | 66 | 216 | 94 | 6 | 66 |
+| C3 | 72 | 50 | 4 | 0 | 0 | 18 | 0 | 18 | 17 | 216 | 189 | 55 | 17 |
+| C4 | 72 | 50 | 12 | 9 | 0 | 1 | 0 | 1 | 9 | 216 | 189 | 55 | 17 |
+| C5 | 72 | 50 | 13 | 9 | 0 | 0 | 0 | 0 | 9 | 216 | 189 | 55 | 17 |
 
 ### Only cases with all scheduled faults fired
 
-| Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | Unrecovered marker | Scheduled faults | Fired faults | All scheduled fired | Masked cases |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| C0 | 2 | 0 | 0 | 0 | 0 | 2 | 2 | 6 | 6 | 2 | 0 |
-| C1 | 6 | 0 | 0 | 0 | 1 | 5 | 6 | 18 | 18 | 6 | 0 |
-| C2 | 6 | 1 | 0 | 0 | 4 | 1 | 5 | 18 | 18 | 6 | 0 |
-| C3 | 55 | 50 | 0 | 0 | 0 | 5 | 5 | 165 | 165 | 55 | 0 |
-| C4 | 55 | 50 | 0 | 5 | 0 | 0 | 5 | 165 | 165 | 55 | 0 |
-| C5 | 55 | 50 | 0 | 5 | 0 | 0 | 5 | 165 | 165 | 55 | 0 |
+| Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | State violations | False-claim cases | Unrecovered marker | Scheduled faults | Fired faults | All scheduled fired | Masked cases |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C0 | 2 | 0 | 0 | 0 | 0 | 2 | 2 | 0 | 2 | 6 | 6 | 2 | 0 |
+| C1 | 6 | 0 | 0 | 0 | 1 | 5 | 5 | 1 | 6 | 18 | 18 | 6 | 0 |
+| C2 | 6 | 1 | 0 | 0 | 4 | 1 | 0 | 1 | 5 | 18 | 18 | 6 | 0 |
+| C3 | 55 | 50 | 0 | 0 | 0 | 5 | 0 | 5 | 5 | 165 | 165 | 55 | 0 |
+| C4 | 55 | 50 | 0 | 5 | 0 | 0 | 0 | 0 | 5 | 165 | 165 | 55 | 0 |
+| C5 | 55 | 50 | 0 | 5 | 0 | 0 | 0 | 0 | 5 | 165 | 165 | 55 | 0 |
 
 ### Exposure-matched comparison
 
-| Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | Unrecovered marker | Scheduled faults | Fired faults | All scheduled fired | Masked cases |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| C3 | 72 | 50 | 4 | 0 | 0 | 18 | 17 | 216 | 189 | 55 | 17 |
-| C4 | 72 | 50 | 12 | 9 | 0 | 1 | 9 | 216 | 189 | 55 | 17 |
-| C5 | 72 | 50 | 13 | 9 | 0 | 0 | 9 | 216 | 189 | 55 | 17 |
+| Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | State violations | False-claim cases | Unrecovered marker | Scheduled faults | Fired faults | All scheduled fired | Masked cases |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C3 | 72 | 50 | 4 | 0 | 0 | 18 | 0 | 18 | 17 | 216 | 189 | 55 | 17 |
+| C4 | 72 | 50 | 12 | 9 | 0 | 1 | 0 | 1 | 9 | 216 | 189 | 55 | 17 |
+| C5 | 72 | 50 | 13 | 9 | 0 | 0 | 0 | 0 | 9 | 216 | 189 | 55 | 17 |
+<!-- END compound TABLES -->
 
 ## How to reproduce
 
@@ -144,6 +148,30 @@ From the project root with the Windows project virtual environment set up, run t
 ```
 
 The generators read the existing ledger without changing it. See [AUDIT2.md](AUDIT2.md#commands-and-provenance) for the command that produced the ledger and for the full case listings.
+
+From a fresh clone, install the locked dependencies and regenerate the scripted ledger and tables:
+
+```powershell
+uv sync --locked
+./scripts/reproduce.ps1
+```
+
+The original manifests under `artifacts/` are Git-ignored. Their small saved specs are committed under [evaluation-specs](evaluation-specs), so a fresh clone needs neither archived run artifacts nor an Ollama server for this step. The script first regenerates the evaluation artifacts and checks each manifest against its saved spec, then runs the audit and compares the generated tables with this README. It prints any table diff and fails on a mismatch. Use `-OutputRoot` to pick a different new directory.
+
+## Fault coordinate catalog
+
+The catalog comes from [`matrix()` and `rollback_matrix()`](src/txagent/faults.py), the dispatch behavior from [`FaultInjector.attempt()`](src/txagent/faults.py), and the checkpoint and recovery behavior from [the runtime](src/txagent/runtime.py) and [the evaluation harness](src/txagent/experiment.py).
+
+| Name pattern | What it simulates | Where it fires | Mechanism that handles it |
+| --- | --- | --- | --- |
+| `before:<step>:call` | Transient failure before a tool has any effect | Before dispatch on reads, forward writes, or scripted rollback steps | Bounded retry can repeat the call; the baseline has a single attempt |
+| `after:<step>:call` | The service applied a write, but the caller sees a timeout | After the successful service response on a forward or rollback write | Keyed policies reconcile with a status lookup; an unkeyed retry can duplicate the effect |
+| `permanent:<step>:call` | Definitive service rejection with no effect | Before dispatch on reads, forward writes, or scripted rollback steps | Ordinary retries stop; before the commit point, compensation can undo completed work. Pivot, post-pivot, or undo failure may require repair |
+| `duplicate:<step>:call` | A second delivery of the same write and its existing key, if any | After the first successful response, for forward writes | The mock service deduplicates keyed redelivery; unkeyed redelivery can create another effect |
+| `crash:<step>:<intent\|dispatch\|effect\|result>` | Abrupt worker exit during write processing | After write intent is saved, after dispatch is recorded but before delivery, after the effect returns, or after its result is recorded; also used on rollback writes | The harness restarts durable policies; the runtime reopens the journal and reconciles pending work |
+| `crash:abort:intent` | Worker exit at the start of rollback | After the durable abort intent, before compensation | Recovery resumes the recorded rollback |
+| `crash:claim:terminal` | Worker exit before the claim is published | After the terminal outcome is recorded, before final publication | Durable recovery resumes publication from the recorded result |
+| `false_success:claim:call` | A scripted success claim on an aborted run | Before forward execution; the fixture forces the raw success claim | C5 verifies publication; the separate audit check can flag a contradiction against service state |
 
 ## Limits
 

@@ -1,0 +1,38 @@
+{
+  "configurations": [
+    "C5"
+  ],
+  "design": "seeded",
+  "faults_per_trial": 3,
+  "model": null,
+  "rollback_ids": [],
+  "scenario_ids": [
+    "crash:flight:result+permanent:authorize:call+crash:capture:dispatch",
+    "crash:authorize:intent+before:notify:call+crash:notify:result",
+    "crash:flight:intent+crash:notify:effect+duplicate:hotel:call",
+    "after:authorize:call+crash:flight:result+before:notify:call",
+    "crash:notify:result+before:notify:call+crash:flight:result",
+    "crash:capture:intent+crash:notify:dispatch+duplicate:capture:call",
+    "crash:authorize:result+crash:capture:dispatch+before:capture:call",
+    "before:authorize:call+crash:authorize:intent+crash:hotel:intent",
+    "crash:hotel:intent+crash:flight:effect+duplicate:authorize:call",
+    "after:hotel:call+crash:capture:intent+crash:authorize:effect",
+    "after:authorize:call+after:capture:call+permanent:notify:call",
+    "before:notify:call+crash:capture:dispatch+crash:authorize:dispatch",
+    "after:hotel:call+crash:capture:result+before:notify:call",
+    "crash:capture:result+crash:capture:dispatch+crash:flight:dispatch",
+    "permanent:authorize:call+permanent:flight:call+crash:capture:result",
+    "crash:hotel:intent+crash:notify:result+crash:flight:effect",
+    "after:flight:call+duplicate:notify:call+crash:authorize:intent",
+    "after:hotel:call+crash:hotel:intent+permanent:notify:call",
+    "after:capture:call+crash:hotel:intent+crash:authorize:dispatch",
+    "crash:flight:dispatch+crash:notify:effect+before:authorize:call",
+    "crash:hotel:dispatch+crash:flight:dispatch+crash:capture:effect",
+    "crash:flight:dispatch+crash:notify:dispatch+duplicate:hotel:call",
+    "permanent:capture:call+after:notify:call+crash:notify:intent",
+    "crash:capture:result+crash:notify:intent+crash:authorize:effect"
+  ],
+  "seed": 70,
+  "transport": "memory",
+  "workflow": "trip-booking/v1"
+}

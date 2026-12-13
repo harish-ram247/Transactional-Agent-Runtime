@@ -47,6 +47,13 @@ def counts(rows: list[dict]) -> list[int]:
     return [totals[name] for name in VERDICTS]
 
 
+def issue_counts(rows: list[dict]) -> tuple[int, int]:
+    return (
+        sum(r["service"]["classification"] == "invalid" for r in rows),
+        sum(r["claim"]["assessment"] == "contradicts" for r in rows),
+    )
+
+
 def table(headers: tuple[str, ...], rows: list[list]) -> str:
     def line(cells) -> str:
         return "| " + " | ".join(map(str, cells)) + " |"

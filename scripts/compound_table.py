@@ -3,12 +3,22 @@
 import argparse
 from pathlib import Path
 
-from _audit_tables import POLICIES, VERDICTS, counts, load_rows, table, unrecovered_marker
+from _audit_tables import (
+    POLICIES,
+    VERDICTS,
+    counts,
+    issue_counts,
+    load_rows,
+    table,
+    unrecovered_marker,
+)
 
 HEADERS = (
     "Policy",
     "Cases",
     *VERDICTS,
+    "State violations",
+    "False-claim cases",
     "Unrecovered marker",
     "Scheduled faults",
     "Fired faults",
@@ -27,6 +37,7 @@ def summarize(policy: str, rows: list[dict]) -> list:
         policy,
         len(rows),
         *counts(rows),
+        *issue_counts(rows),
         sum(map(unrecovered_marker, rows)),
         sum(len(r["scheduled"]) for r in rows),
         sum(len(r["fired"]) for r in rows),
