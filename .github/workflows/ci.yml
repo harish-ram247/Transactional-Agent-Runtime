@@ -1,5 +1,8 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 jobs:
   test:
     strategy:
@@ -7,8 +10,8 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           version: "0.13.14"
       - run: uv python install 3.11
@@ -32,7 +35,7 @@ jobs:
           assert baseline['scenarios'] == full['scenarios'] == 44;
           assert baseline['violations'] > full['violations'] == 0;
           assert report['rollback_fixture']['C5']['violations'] == 0"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: evaluation-${{ matrix.os }}
           path: artifacts/ci/report.json

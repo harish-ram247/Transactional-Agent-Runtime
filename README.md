@@ -1,5 +1,7 @@
 # Transactional Agent Runtime
 
+[![CI](https://github.com/harish-ram247/Transactional-Agent-Runtime/actions/workflows/ci.yml/badge.svg)](https://github.com/harish-ram247/Transactional-Agent-Runtime/actions/workflows/ci.yml)
+
 A research runtime for simulated order fulfilment, trip booking, and account changes. A scripted or local Ollama agent proposes a plan. The runtime validates it, dispatches tools to SQLite-backed MCP servers, and recovers or compensates failed work. Confirmation follows the workflow's commit point. All effects stay local.
 
 ## Project status
@@ -189,7 +191,7 @@ The catalog comes from [`matrix()` and `rollback_matrix()`](src/txagent/faults.p
 - In the scripted order main and all-compound tables, the C4-to-C5 verdict change is the `false_success:claim:call` case in each cohort. These changes measure handling of an injected claim. [Comparison probe](docs/NEXT.md#exposure-and-verdict-probe)
 - Repair-required means a repair was reported while partial service effects remained. It does not verify that a repair happened. Zero invariant violations can coexist with unresolved work.
 - The Ollama experiment runs separately from `scripts/reproduce.ps1`. It requires a local Ollama server and the pinned model. [Ollama configuration and results](#matched-ollama-rerun-under-the-combined-verdict)
-- Hosted CI has not been confirmed. The configured Docker smoke test runs one account-change fixture and checks the printed verdict ([workflow definition](.github/workflows/ci.yml)). The Docker listing command below is a separate startup check.
+- CI runs Ruff, mypy, pytest, and a scripted evaluation with report checks on `ubuntu-latest` and `windows-latest`. The Ubuntu job also builds the Docker image and runs one account-change smoke fixture. The full `scripts/reproduce.ps1` workflow and the Ollama experiment are outside CI. [Workflow definition](.github/workflows/ci.yml)
 
 ## Local Ollama comparison
 
