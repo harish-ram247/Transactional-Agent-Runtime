@@ -6,10 +6,31 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $previousTimeout = [Environment]::GetEnvironmentVariable('TXAGENT_MCP_REQUEST_TIMEOUT_SECONDS')
+$previousPowerState = [uint32]0
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
     $env:TXAGENT_MCP_REQUEST_TIMEOUT_SECONDS = "$McpRequestTimeoutSeconds"
     Write-Output "Reproduction settings: jobs=$Jobs, MCP request timeout=${McpRequestTimeoutSeconds}s"
+    if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
+        if (-not ('TxAgentReproductionPower' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+
+public static class TxAgentReproductionPower
+{
+    [DllImport("kernel32.dll")]
+    public static extern uint SetThreadExecutionState(uint flags);
+}
+'@
+        }
+        # ES_CONTINUOUS | ES_SYSTEM_REQUIRED. Leave the display idle policy alone.
+        $previousPowerState = [TxAgentReproductionPower]::SetThreadExecutionState(2147483649)
+        if ($previousPowerState -eq 0) {
+            Write-Warning 'Windows declined the keep-awake request. Idle standby can interrupt this run.'
+        } else {
+            Write-Output 'Windows keep-awake request active for this reproduction'
+        }
+    }
     if (-not [IO.Path]::IsPathRooted($OutputRoot)) {
         $OutputRoot = Join-Path (Get-Location) $OutputRoot
     }
@@ -47,6 +68,11 @@ try {
     }
     if ($mismatches.Count) { throw "README differences: $($mismatches -join ', ')" }
 } finally {
+    if ($previousPowerState -ne 0) {
+        if ([TxAgentReproductionPower]::SetThreadExecutionState($previousPowerState) -eq 0) {
+            Write-Warning 'Windows did not restore the previous execution state'
+        }
+    }
     [Environment]::SetEnvironmentVariable('TXAGENT_MCP_REQUEST_TIMEOUT_SECONDS', $previousTimeout)
     Pop-Location
 }
