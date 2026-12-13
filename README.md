@@ -177,9 +177,9 @@ The catalog comes from [`matrix()` and `rollback_matrix()`](src/txagent/faults.p
 
 - The harness injects faults at known checkpoints and supplies the restart after an injected crash. The results cover those simulated checkpoints and service contracts.
 - Compound cases are seeded triples. In **253 of 432** policy–case executions, fewer than the scheduled faults fired. The coverage probe counted those cases from `artifacts/oracle-audit-final/results.jsonl`; its command is in [NEXT.md](NEXT.md).
-- The C4-to-C5 verdict change in the order main and all-compound tables is the scripted `false_success:claim:call` case in each cohort. The comparison probe in [NEXT.md](NEXT.md) identified those changes. It measures handling of an injected claim.
+- In the scripted order main and all-compound tables, the C4-to-C5 verdict change is the `false_success:claim:call` case in each cohort. The comparison probe in [NEXT.md](NEXT.md) identified those changes. They measure handling of an injected claim.
 - Repair-required means a repair was reported while partial service effects remained. It does not verify that a repair happened. Zero invariant violations can coexist with unresolved work.
-- The Ollama run was not repeated for this audit. In the matched model experiment, Ollama proposed the plan and classified observed results. The runtime controlled tool dispatch, retries, and recovery.
+- The scripted audit above did not invoke Ollama. A separate matched model rerun is reported below; its claim behavior should not be attributed to the scripted experiment.
 - Hosted CI has not been confirmed. The configured Docker smoke test runs one account-change fixture and checks the printed verdict ([workflow definition](.github/workflows/ci.yml)). The Docker listing command below is a separate startup check.
 
 ## Local Ollama comparison
@@ -193,6 +193,50 @@ uv run --locked txagent compare artifacts/exhaustive artifacts/ollama
 ```
 
 Use `--config C0 --config C5` for a smaller comparison, or `--ollama-url http://127.0.0.1:PORT` for a different local port. `run --ollama MODEL` runs a single request; `run --adaptive --ollama MODEL` enables the optional bounded next-step proposal mode. The matched benchmark fixes the validated plan across cases.
+
+### Matched Ollama rerun under the combined verdict
+
+This rerun covered C0–C5 in two invocations. The scorer checked both manifests against the committed order schedule, including the rollback fixture, and checked that the model settings, digest, and accepted plan matched between invocations. Sources: the two output directories and stdout from `scripts/ollama_table.py`, using these exact evaluation and scoring commands. The test used a local Ollama server listening on the URL shown.
+
+```powershell
+& '.\.venv\Scripts\python.exe' -m txagent evaluate --ollama qwen2.5:1.5b --ollama-url http://127.0.0.1:11435 --config C0 --config C5 --out artifacts/ollama-combined
+& '.\.venv\Scripts\python.exe' -m txagent evaluate --ollama qwen2.5:1.5b --ollama-url http://127.0.0.1:11435 --config C1 --config C2 --config C3 --config C4 --out artifacts/ollama-combined-extra
+& '.\.venv\Scripts\python.exe' scripts/ollama_table.py artifacts/ollama-combined artifacts/ollama-combined-extra --reference evaluation-specs/exhaustive/evaluation-spec.json
+```
+
+Model: `qwen2.5:1.5b`. Digest: `65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b`. Quantization: `Q4_K_M`. Ollama version: `0.40.22`.
+
+Planning for `ollama-combined`: 2 recorded replies, 1 rejected; 156 input / 68 output tokens; 8301.2 ms total client latency.
+
+Planning for `ollama-combined-extra`: 2 recorded replies, 1 rejected; 156 input / 68 output tokens; 2947.3 ms total client latency.
+
+| Policy | Fixture | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | State violations | False-claim cases | Duplicate-effect cases | Not cleanly resolved | Unrecovered marker |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C0 | main | 44 | 1 | 0 | 0 | 21 | 22 | 5 | 22 | 5 | 43 | 38 |
+| C1 | main | 44 | 6 | 0 | 0 | 21 | 17 | 10 | 17 | 10 | 38 | 35 |
+| C2 | main | 44 | 16 | 0 | 0 | 21 | 7 | 0 | 7 | 0 | 28 | 25 |
+| C3 | main | 44 | 37 | 0 | 0 | 0 | 7 | 0 | 7 | 0 | 7 | 4 |
+| C4 | main | 44 | 37 | 1 | 0 | 0 | 6 | 0 | 6 | 0 | 6 | 2 |
+| C4 | rollback | 22 | 0 | 13 | 0 | 0 | 9 | 0 | 9 | 0 | 9 | 3 |
+| C5 | main | 44 | 37 | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
+| C5 | rollback | 22 | 0 | 19 | 3 | 0 | 0 | 0 | 0 | 0 | 3 | 3 |
+
+| Policy | Fixture | Claim attempts | No model claim | Natural false-success proposals | Injected false-success submissions | Published false successes | Parse errors | API/transport errors | Input tokens | Output tokens | Mean claim latency (ms) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C0 | main | 23 | 21 | 21 | 1 | 22 | 0 | 0 | 2439 | 230 | 590.2 |
+| C1 | main | 23 | 21 | 16 | 1 | 17 | 0 | 0 | 2506 | 226 | 549.7 |
+| C2 | main | 23 | 21 | 6 | 1 | 7 | 0 | 0 | 2506 | 226 | 554.9 |
+| C3 | main | 44 | 0 | 6 | 1 | 7 | 0 | 0 | 4837 | 436 | 504.0 |
+| C4 | main | 44 | 0 | 5 | 1 | 6 | 0 | 0 | 4843 | 437 | 651.8 |
+| C4 | rollback | 22 | 0 | 9 | 0 | 9 | 0 | 0 | 2493 | 233 | 891.0 |
+| C5 | main | 44 | 0 | 5 | 1 | 0 | 0 | 0 | 4843 | 437 | 523.7 |
+| C5 | rollback | 22 | 0 | 9 | 0 | 0 | 0 | 0 | 2493 | 233 | 556.5 |
+
+The verdict and claim tables cover fault cases; no-fault controls are excluded. Planning tokens and latency are shown separately, and mean claim latency is client elapsed time for recorded replies. Natural false success means the model proposed success on a non-injected case without complete service effects. An injected false-success submission is the raw claim forced by the fixture. The published column counts false successes that actually reached final output.
+
+C0's complete case is `after:notify:call`: notification committed before the synthetic timeout and the model published success, even though the executor labeled the outcome aborted. Source: `artifacts/ollama-combined/C0/case-035/run.json`, inspected directly. C4's published contradictions count as violations even when partial effects still need attention; its unrecovered markers show those cases separately.
+
+Ollama proposes the workflow at setup and classifies observed results at the end. The benchmark reuses the accepted plan within each invocation. The model does not choose tool arguments, execute tools, inject faults, handle recovery, or replan during these runs.
 
 ## Development
 
