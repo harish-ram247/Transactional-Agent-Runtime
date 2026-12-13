@@ -17,7 +17,7 @@ uv run txagent evaluate --out artifacts/exhaustive
 uv run txagent report artifacts/exhaustive --json
 ```
 
-`run` uses an MCP stdio subprocess per service by default. The exhaustive evaluation uses an in-memory MCP transport to reduce process startup overhead. Pass `--transport stdio` to evaluate that transport too. Each scheduled crash terminates a real executor process. C3 and later reopen the durable journal and service databases in a fresh process. `txagent recover <run-directory>` resumes a durable run that was interrupted before finalization. Give each run directory a single executor at a time. The transport implementation uses the [official MCP Python SDK v1](https://github.com/modelcontextprotocol/python-sdk/tree/v1.x).
+`run` uses an MCP stdio subprocess per service by default. The exhaustive evaluation uses an in-memory MCP transport to reduce process startup overhead. Pass `--transport stdio` to evaluate that transport too. A crash coordinate terminates a real executor process when reached. The harness restarts the durable policies in a fresh process. `txagent recover <run-directory>` resumes a durable run that was interrupted before finalization. Give each run directory a single executor at a time. The transport implementation uses the [official MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk/tree/v1.x).
 
 ## Experiment design
 
@@ -35,6 +35,8 @@ uv run --locked txagent run --workflow account --fault crash:profile:effect --fa
 uv run --locked txagent evaluate --workflow account --config C5 --trials 24 --faults-per-trial 3 --seed 70 --out artifacts/account-compound
 ```
 
+The trial count, fault count, and seed in the example are saved experiment settings from `artifacts/compound-account/evaluation-spec.json`.
+
 Repeat `--fault` to schedule several distinct coordinates in one run. Coordinates fire when execution reaches them. Several hard crashes can occur in a durable run, with a restart after each. Reports for compound trials distinguish scheduled faults, fired faults, and trials where multiple faults fired. An earlier failure can prevent dispatch from reaching later coordinates. Use `--withdraw` to exercise several rollback faults after a pre-commit withdrawal.
 
 | Policy | Mechanism added |
@@ -46,40 +48,115 @@ Repeat `--fault` to schedule several distinct coordinates in one run. Coordinate
 | C4 | Reverse-order compensation and explicit repair outcomes |
 | C5 | Journal-based verification of the agent's published claim |
 
-All policies share the same plan validator and mock domain rules. Only C2 and later send keys, so the service can record distinct effects under earlier policies. The oracle reads snapshots and passive audit records separately from the runtime. The passive audit measures calls and fault activation even when a policy has no journal.
+All policies share the same plan validator and mock domain rules. `txagent faults` lists the named fault coordinates. A no-fault control is run separately. The exhaustive evaluation enumerates single-fault coordinates, including a separate pre-commit withdrawal fixture for compensation failures. `trace`, `check`, and `report` inspect saved artifacts. The historical CLI summary uses the legacy checker; the tables below use the branch audit ledger.
 
-`txagent faults` lists the canonical coordinates. A no-fault control runs separately from the fault cases. The exhaustive matrix includes read failures, writes that fail before dispatch or time out after committing, permanent write failures, repeated calls, process exits at the four write checkpoints and at claim publication, and a premature success claim. Coordinates refer to logical steps, so adding retries and recovery does not shift the injected position across policies.
+## How verdicts are checked
 
-The exhaustive command also runs a separate C4/C5 fixture in which the scripted agent withdraws immediately before commit. That fixture exercises each compensation and the durable abort intent. Its fault counts are reported separately from the matched C0–C5 comparison.
+- **Service-only checker.** It derives the expected effects from the workflow definition and compares them with final service database snapshots and the commit log written by the mock services. These inputs can show duplicates, ordering violations, complete effects, or partial effects.
+- **Final-output claim check.** This separate check reads the published claim from captured CLI output and compares it with the service verdict. It ignores the outcome label and does not consult the runtime journal.
+- **Legacy checker.** It also uses the runtime journal and runtime evidence. That layer is needed to detect journal-correctness bugs that leave no trace in service state.
 
-The oracle reports invariant violations, valid repair-required outcomes, duplicate effects, unrecovered runs, and false claims separately. A documented repair can leave residual effects in the simulation. The JSON report counts it in `inconsistent_or_incomplete` and lists the corresponding case. A failed or unresolved capture blocks notification and automatic rollback. A failed post-capture notification records repair while preserving the committed order effects. Service keys provide at-most-once effects per logical operation in the tested model. Status lookup assumes no operation can commit later after a definitive absence for its key.
+The service-only checker detected **3 of 6** seeded mutants. Adding the separate final-output check detected **5 of 6**. The remaining mutant drops a journal intent while leaving service state and the published claim unchanged. That omission is invisible from service state. Source: the [targeted mutant rerun and captured outputs](AUDIT2.md#six-original-seeded-mutants).
 
-An exhaustive finite matrix uses exact counts. Optional `evaluate --trials N --seed S` samples from the matrix with replacement and includes Wilson intervals for the sampled violation rate. Every policy receives the same schedule. The report records mean tool calls and wall time. Process startup and transport affect wall time, and real-model token use is outside this experiment. Replays use new transaction and receipt identifiers.
+## Exhaustive single-fault results
 
-Run artifacts contain the manifest, SQLite files, structured audit and journal events, service snapshots, environment, and checker result. `trace`, `check`, and `report` are read-only. The one-command evaluation writes `report.json` alongside the individual runs.
+The **combined verdict** counts structural invalidity or a contradicting claim as `invariant_violation`, complete service effects with an agreeing success claim as `complete`, and empty or fully rolled-back effects with an agreeing abort claim as `clean_abort`. Partial state with a published repair claim counts as `repair_required`; other unresolved cases count as `unrecovered`. **Not cleanly resolved** counts everything except complete and clean abort. The **unrecovered marker** is an overlapping audit count for absent claims, partial effects, structurally invalid state with live residual effects, or an unrecovered verdict.
 
-### Reference run
+The legacy checker can count an interruption as an invariant violation based on missing runtime terminal evidence. The combined verdict instead uses service evidence and the published claim, so a case can be unrecovered without an identified invariant violation.
 
-The exhaustive run on Windows with Python 3.11 and in-memory MCP covered 44 matched fault cases per policy.
+Source: `artifacts/oracle-audit-final/results.jsonl`, via the headline command below. The final column shows the legacy counts from the same records. Controls are excluded.
 
-| Policy | Invariant violations | Recorded repairs | Duplicate-effect cases |
-| --- | ---: | ---: | ---: |
-| C0 | 40 | 0 | 5 |
-| C1 | 36 | 0 | 10 |
-| C2 | 26 | 0 | 0 |
-| C3 | 5 | 0 | 0 |
-| C4 | 1 | 2 | 0 |
-| C5 | 0 | 2 | 0 |
+### Order main
 
-Plain retries doubled the number of cases with duplicate effects. C2 eliminated those duplicates, and crash recovery produced the largest reduction in violations. C5's two recorded repairs came from permanent capture and notification failures. In the separate rollback fixture, C5 cleanly aborted 19 of 22 cases and recorded the remaining three for repair. The checker detected all six seeded mutations.
+| Workflow | Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | Duplicate-effect cases | Not cleanly resolved | Unrecovered marker | Legacy invariant violations |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| order | C0 | 44 | 0 | 4 | 0 | 21 | 19 | 5 | 40 | 38 | 40 |
+| order | C1 | 44 | 6 | 2 | 0 | 21 | 15 | 10 | 36 | 35 | 36 |
+| order | C2 | 44 | 16 | 2 | 0 | 21 | 5 | 0 | 26 | 25 | 26 |
+| order | C3 | 44 | 37 | 2 | 0 | 0 | 5 | 0 | 5 | 4 | 5 |
+| order | C4 | 44 | 37 | 4 | 2 | 0 | 1 | 0 | 3 | 2 | 1 |
+| order | C5 | 44 | 37 | 5 | 2 | 0 | 0 | 0 | 2 | 2 | 0 |
 
-The expanded C5 single-fault run covered 42 main and 22 rollback cases for trip booking, and 34 main and 15 rollback cases for account changes. The checker found zero violations. Trip booking recorded five repairs, and account changes recorded four. The reports are written under `artifacts/trip-exhaustive` and `artifacts/account-exhaustive`.
+### Order rollback
 
-The seeded compound run scheduled three faults in each of 72 trials, with 24 trials per workflow. It reached multiple faults in 62 trials and fired 189 of 216 scheduled faults. C5 recorded zero invariant violations and nine repairs. The reports are under `artifacts/compound-order`, `artifacts/compound-trip`, and `artifacts/compound-account`.
+| Workflow | Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | Duplicate-effect cases | Not cleanly resolved | Unrecovered marker | Legacy invariant violations |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| order rollback | C4 | 22 | 0 | 19 | 3 | 0 | 0 | 0 | 3 | 3 | 0 |
+| order rollback | C5 | 22 | 0 | 19 | 3 | 0 | 0 | 0 | 3 | 3 | 0 |
+
+### Trip fixtures
+
+| Workflow | Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | Duplicate-effect cases | Not cleanly resolved | Unrecovered marker | Legacy invariant violations |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| trip | C5 | 42 | 36 | 4 | 2 | 0 | 0 | 0 | 2 | 2 | 0 |
+| trip rollback | C5 | 22 | 0 | 19 | 3 | 0 | 0 | 0 | 3 | 3 | 0 |
+
+### Account fixtures
+
+| Workflow | Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | Duplicate-effect cases | Not cleanly resolved | Unrecovered marker | Legacy invariant violations |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| account | C5 | 34 | 29 | 3 | 2 | 0 | 0 | 0 | 2 | 2 | 0 |
+| account rollback | C5 | 15 | 0 | 13 | 2 | 0 | 0 | 0 | 2 | 2 | 0 |
+
+## Compound results and fault exposure
+
+**C0–C2 and C3–C5 are not exposure-matched in this compound set.** They were given the same schedules, but different faults fired because execution could stop early. Filtering to all faults fired selects a different subset of cases for each policy; it does not make that comparison matched. The final table compares only C3–C5, where the generator checks that the ordered list of fired faults matches for every case.
+
+Source: `artifacts/oracle-audit-final/results.jsonl`, via the compound command below. Fault totals count observed activations and scheduled coordinates; masked counts are cases where fewer faults fired.
+
+### All compound cases
+
+| Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | Unrecovered marker | Scheduled faults | Fired faults | All scheduled fired | Masked cases |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C0 | 72 | 0 | 6 | 0 | 48 | 18 | 65 | 216 | 81 | 2 | 70 |
+| C1 | 72 | 0 | 4 | 0 | 49 | 19 | 67 | 216 | 94 | 6 | 66 |
+| C2 | 72 | 1 | 4 | 0 | 59 | 8 | 66 | 216 | 94 | 6 | 66 |
+| C3 | 72 | 50 | 4 | 0 | 0 | 18 | 17 | 216 | 189 | 55 | 17 |
+| C4 | 72 | 50 | 12 | 9 | 0 | 1 | 9 | 216 | 189 | 55 | 17 |
+| C5 | 72 | 50 | 13 | 9 | 0 | 0 | 9 | 216 | 189 | 55 | 17 |
+
+### Only cases with all scheduled faults fired
+
+| Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | Unrecovered marker | Scheduled faults | Fired faults | All scheduled fired | Masked cases |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C0 | 2 | 0 | 0 | 0 | 0 | 2 | 2 | 6 | 6 | 2 | 0 |
+| C1 | 6 | 0 | 0 | 0 | 1 | 5 | 6 | 18 | 18 | 6 | 0 |
+| C2 | 6 | 1 | 0 | 0 | 4 | 1 | 5 | 18 | 18 | 6 | 0 |
+| C3 | 55 | 50 | 0 | 0 | 0 | 5 | 5 | 165 | 165 | 55 | 0 |
+| C4 | 55 | 50 | 0 | 5 | 0 | 0 | 5 | 165 | 165 | 55 | 0 |
+| C5 | 55 | 50 | 0 | 5 | 0 | 0 | 5 | 165 | 165 | 55 | 0 |
+
+### Exposure-matched comparison
+
+| Policy | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | Unrecovered marker | Scheduled faults | Fired faults | All scheduled fired | Masked cases |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C3 | 72 | 50 | 4 | 0 | 0 | 18 | 17 | 216 | 189 | 55 | 17 |
+| C4 | 72 | 50 | 12 | 9 | 0 | 1 | 9 | 216 | 189 | 55 | 17 |
+| C5 | 72 | 50 | 13 | 9 | 0 | 0 | 9 | 216 | 189 | 55 | 17 |
+
+## How to reproduce
+
+From the project root with the Windows project virtual environment set up, run the exact commands used for the tables:
+
+```powershell
+& '.\.venv\Scripts\python.exe' scripts/headline_table.py artifacts/oracle-audit-final/results.jsonl
+& '.\.venv\Scripts\python.exe' scripts/compound_table.py artifacts/oracle-audit-final/results.jsonl
+```
+
+The generators read the existing ledger without changing it. See [AUDIT2.md](AUDIT2.md#commands-and-provenance) for the command that produced the ledger and for the full case listings.
+
+## Limits
+
+- The harness injects faults at known checkpoints and supplies the restart after an injected crash. The results cover those simulated checkpoints and service contracts.
+- Compound cases are seeded triples. In **253 of 432** policy–case executions, fewer than the scheduled faults fired. The coverage probe counted those cases from `artifacts/oracle-audit-final/results.jsonl`; its command is in [NEXT.md](NEXT.md).
+- The C4-to-C5 verdict change in the order main and all-compound tables is the scripted `false_success:claim:call` case in each cohort. The comparison probe in [NEXT.md](NEXT.md) identified those changes. It measures handling of an injected claim.
+- Repair-required means a repair was reported while partial service effects remained. It does not verify that a repair happened. Zero invariant violations can coexist with unresolved work.
+- The Ollama run was not repeated for this audit. In the matched model experiment, Ollama proposed the plan and classified observed results. The runtime controlled tool dispatch, retries, and recovery.
+- Hosted CI has not been confirmed. The configured Docker smoke test runs one account-change fixture and checks the printed verdict ([workflow definition](.github/workflows/ci.yml)). The Docker listing command below is a separate startup check.
 
 ## Local Ollama comparison
 
-Start [Ollama](https://docs.ollama.com/) and pull a model with structured output support. This example pairs the full C0–C5 ablation against the scripted reference. Use `--config C0 --config C5` for a smaller comparison.
+Start [Ollama](https://docs.ollama.com/) and pull the configured model. These are the existing example commands from the tagged README, as shown by `git show pre-oracle-refactor:README.md`. They are instructions for the separate Ollama experiment and do not supply evidence for the tables above.
 
 ```console
 ollama pull qwen2.5:1.5b
@@ -87,17 +164,7 @@ uv run --locked txagent evaluate --ollama qwen2.5:1.5b --out artifacts/ollama
 uv run --locked txagent compare artifacts/exhaustive artifacts/ollama
 ```
 
-Use `--ollama-url http://127.0.0.1:PORT` when the local server uses a different port. `run` also accepts `--ollama MODEL` for a single order, and `replay` keeps the model, plan, and seed from the saved run. Ollama requests use CPU inference and structured JSON via the [local chat API](https://docs.ollama.com/api/chat).
-
-Ollama proposes one plan before the evaluation. If the validator rejects it, the adapter records the rejected output and asks the model once to transcribe the prescribed workflow. Execution requires an accepted plan, which is shared across faults and policies. The model classifies observed results on each terminal run. Tool execution and recovery stay with the runtime, and the duplicate and false-success injections remain scripted fixtures. The report counts natural model false successes separately from injected claims and reports parse/API errors, token counts, model digest, quantization, and latency. A process that stops without recovery cannot ask for a final claim.
-
-The matched CPU run used Qwen2.5 1.5B Q4_K_M and Ollama 0.40.22. The validator rejected the initial plan because it put capture before shipping. The model accepted the prescribed sequence on its correction attempt. Across C0–C5, the scripted run recorded 40, 36, 26, 5, 1, and 0 invariant violations out of 44 cases per policy. The Ollama run recorded 44, 38, 28, 7, 6, and 0.
-
-In C5, claim verification blocked five genuine model false successes and one injected false success in the main matrix. It also blocked nine genuine model false successes across 22 rollback cases. C5 recorded two repairs in the main matrix and three in the rollback fixture, matching the scripted outcome counts.
-
-For a live next-step policy, use `run --adaptive --ollama MODEL` with C5. The model sees completed steps, recent delivery errors, and whether the executor recovered. It can propose the eligible tool or request a pre-commit withdrawal. The runtime reconciles pending effects before seeking new decisions, audits any rejected proposal, and enforces the validated tool order. The matched experiment continues to use a fixed plan.
-
-The live Qwen2.5 1.5B checks completed an order after an ambiguous reservation timeout and completed a trip after a crash during flight reservation. Across both runs, the runtime rejected five ineligible model proposals and used the eligible tool.
+Use `--config C0 --config C5` for a smaller comparison, or `--ollama-url http://127.0.0.1:PORT` for a different local port. `run --ollama MODEL` runs a single request; `run --adaptive --ollama MODEL` enables the optional bounded next-step proposal mode. The matched benchmark fixes the validated plan across cases.
 
 ## Development
 
