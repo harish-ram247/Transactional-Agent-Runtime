@@ -156,9 +156,11 @@ uv sync --locked
 ./scripts/reproduce.ps1
 ```
 
-The original manifests under `artifacts/` are Git-ignored. Their small saved specs are committed under [evaluation-specs](evaluation-specs), so a fresh clone needs neither archived run artifacts nor an Ollama server for this step. The script first regenerates the evaluation artifacts and checks each manifest against its saved spec, then runs the audit and compares the generated tables with this README. It prints any table diff and fails on a mismatch or incomplete run. Use `-OutputRoot` to pick a different new directory and `-Jobs` to lower the audit concurrency if the host hits MCP timeouts.
+The committed [evaluation specs](evaluation-specs) are sufficient for this step. The script regenerates the evaluation artifacts, checks the manifests, runs the audit, and compares the generated tables with this README. It prints any table diff, preserves partial output, and fails on a mismatch or incomplete run. Use a new `-OutputRoot` for another run.
 
-Both fresh-clone attempts regenerated all manifests. Each audit then recorded an MCP timeout in a different case and exited before comparing tables. A separate comparison using the successful replays across both clones matched both README table blocks exactly. Neither clone independently completed the full command. See [the verification record](NEXT.md#fresh-clone-verification) for the failed cases and comparison.
+The script defaults to six concurrent audit jobs and a 30-second MCP request deadline. `-Jobs` changes the audit replay's concurrency, and `-McpRequestTimeoutSeconds` changes the deadline for both stages. On Windows, the script requests that the system stay awake during reproduction and restores the previous state on exit. Windows Modern Standby interrupted earlier runs, including one with the 30-second deadline. The script does not retry failed cases. See the [timeout investigation](MCP-TIMEOUT.md) for the failure logs and fresh-clone results.
+
+Allow about 13 minutes for one run after `uv sync --locked` on comparable hardware. The standalone fresh-clone measurement on this Windows host was 12 minutes 31 seconds. All three fresh clones with the Windows guard passed and matched both README tables exactly. Those clones ran concurrently and each took about 26 minutes. Windows logged one standby interval during those runs, and all three kept writing artifacts during it.
 
 ## Fault coordinate catalog
 
