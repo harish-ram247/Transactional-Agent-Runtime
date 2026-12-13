@@ -158,6 +158,8 @@ uv sync --locked
 
 The original manifests under `artifacts/` are Git-ignored. Their small saved specs are committed under [evaluation-specs](evaluation-specs), so a fresh clone needs neither archived run artifacts nor an Ollama server for this step. The script first regenerates the evaluation artifacts and checks each manifest against its saved spec, then runs the audit and compares the generated tables with this README. It prints any table diff and fails on a mismatch or incomplete run. Use `-OutputRoot` to pick a different new directory and `-Jobs` to lower the audit concurrency if the host hits MCP timeouts.
 
+Both fresh-clone attempts regenerated all manifests. Each audit then recorded an MCP timeout in a different case and exited before comparing tables. A separate comparison using the successful replays across both clones matched both README table blocks exactly. Neither clone independently completed the full command. See [the verification record](NEXT.md#fresh-clone-verification) for the failed cases and comparison.
+
 ## Fault coordinate catalog
 
 The catalog comes from [`matrix()` and `rollback_matrix()`](src/txagent/faults.py), the dispatch behavior from [`FaultInjector.attempt()`](src/txagent/faults.py), and the checkpoint and recovery behavior from [the runtime](src/txagent/runtime.py) and [the evaluation harness](src/txagent/experiment.py).
@@ -196,7 +198,7 @@ Use `--config C0 --config C5` for a smaller comparison, or `--ollama-url http://
 
 ### Matched Ollama rerun under the combined verdict
 
-This rerun covered C0–C5 in two invocations. The scorer checked both manifests against the committed order schedule, including the rollback fixture, and checked that the model settings, digest, and accepted plan matched between invocations. Sources: the two output directories and stdout from `scripts/ollama_table.py`, using these exact evaluation and scoring commands. The test used a local Ollama server listening on the URL shown.
+This rerun covered C0–C5 in two invocations. The scorer checked both manifests against the committed order schedule, including the rollback fixture, and checked that the model settings, digest, and accepted plan matched between invocations. The results below come from the two output directories and the scorer's stdout. The test used a local Ollama server listening on the URL shown in these commands.
 
 ```powershell
 & '.\.venv\Scripts\python.exe' -m txagent evaluate --ollama qwen2.5:1.5b --ollama-url http://127.0.0.1:11435 --config C0 --config C5 --out artifacts/ollama-combined
@@ -209,6 +211,8 @@ Model: `qwen2.5:1.5b`. Digest: `65ec06548149b04c096a120e4a6da9d4017ea809c91734ea
 Planning for `ollama-combined`: 2 recorded replies, 1 rejected; 156 input / 68 output tokens; 8301.2 ms total client latency.
 
 Planning for `ollama-combined-extra`: 2 recorded replies, 1 rejected; 156 input / 68 output tokens; 2947.3 ms total client latency.
+
+Both invocations rejected an initial proposal that put payment capture before shipment. The accepted proposals put shipment before capture. The proposals are recorded in each output directory's `evaluation-spec.json`.
 
 | Policy | Fixture | Cases | complete | clean_abort | repair_required | unrecovered | invariant_violation | State violations | False-claim cases | Duplicate-effect cases | Not cleanly resolved | Unrecovered marker |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -234,7 +238,7 @@ Planning for `ollama-combined-extra`: 2 recorded replies, 1 rejected; 156 input 
 
 The verdict and claim tables cover fault cases; no-fault controls are excluded. Planning tokens and latency are shown separately, and mean claim latency is client elapsed time for recorded replies. Natural false success means the model proposed success on a non-injected case without complete service effects. An injected false-success submission is the raw claim forced by the fixture. The published column counts false successes that actually reached final output.
 
-C0's complete case is `after:notify:call`: notification committed before the synthetic timeout and the model published success, even though the executor labeled the outcome aborted. Source: `artifacts/ollama-combined/C0/case-035/run.json`, inspected directly. C4's published contradictions count as violations even when partial effects still need attention; its unrecovered markers show those cases separately.
+C0's complete case, `after:notify:call`, committed the notification before the synthetic timeout. The model published success while the executor labeled the outcome aborted. Both are recorded in `artifacts/ollama-combined/C0/case-035/run.json`. C4's published contradictions count as violations even when partial effects still need attention. Its unrecovered markers show those cases separately.
 
 Ollama proposes the workflow at setup and classifies observed results at the end. The benchmark reuses the accepted plan within each invocation. The model does not choose tool arguments, execute tools, inject faults, handle recovery, or replan during these runs.
 
