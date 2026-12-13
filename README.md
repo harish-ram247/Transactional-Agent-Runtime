@@ -8,6 +8,8 @@ A research runtime for simulated order fulfilment, trip booking, and account cha
 
 This research prototype uses simulated services and covers one family of three workflows spanning order fulfilment, trip booking, and account changes. It is not production software.
 
+The [verified CI run for `7b5767f`](https://github.com/harish-ram247/Transactional-Agent-Runtime/actions/runs/49081333117) passed on both `ubuntu-latest` and `windows-latest`. See the [v0.1.0 release notes](docs/RELEASE-v0.1.0.md) for reproduction steps and known limits.
+
 ## Run it
 
 Install [uv](https://docs.astral.sh/uv/) and run the following from the project root. Use a fresh output directory for each run.
