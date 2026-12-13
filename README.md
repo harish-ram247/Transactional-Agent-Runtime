@@ -4,6 +4,10 @@
 
 A research runtime for simulated order fulfilment, trip booking, and account changes. A scripted or local Ollama agent proposes a plan. The runtime validates it, dispatches tools to SQLite-backed MCP servers, and recovers or compensates failed work. Confirmation follows the workflow's commit point. All effects stay local.
 
+## PowerShell demo
+
+The recording starts with a scripted order that crashes after payment capture. It shows the worker restart, the recovery lookup, and read-only SQLite queries confirming one capture and one confirmation. The Ollama run then shows the runtime rejecting a misordered plan, accepting the corrected plan, and checking the model's final success claim. [Download the 68-second recording (MP4)](docs/txagent-live-powershell-recovery.mp4?raw=true)
+
 ## Project status
 
 This research prototype uses simulated services and covers one family of three workflows spanning order fulfilment, trip booking, and account changes. It is not production software.
