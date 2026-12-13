@@ -14,7 +14,11 @@ from txagent.storage import read_events
 
 
 async def probe(source: Path, out: Path, repetitions: int, jobs: int) -> None:
-    spec = experiment.read_artifact(source).spec
+    spec = (
+        experiment.RunSpec.model_validate_json(source.read_text(encoding="utf-8"))
+        if source.is_file()
+        else experiment.read_artifact(source).spec
+    )
     out.mkdir(parents=True, exist_ok=False)
     workers: dict[Path, list[dict]] = defaultdict(list)
 
@@ -77,7 +81,7 @@ async def probe(source: Path, out: Path, repetitions: int, jobs: int) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--source", type=Path, required=True, help="Run spec JSON or artifact directory")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--repetitions", type=int, default=20)
     parser.add_argument("--jobs", type=int, choices=(1, 2, 4, 6), default=1)
