@@ -156,7 +156,7 @@ uv sync --locked
 ./scripts/reproduce.ps1
 ```
 
-The original manifests under `artifacts/` are Git-ignored. Their small saved specs are committed under [evaluation-specs](evaluation-specs), so a fresh clone needs neither archived run artifacts nor an Ollama server for this step. The script first regenerates the evaluation artifacts and checks each manifest against its saved spec, then runs the audit and compares the generated tables with this README. It prints any table diff and fails on a mismatch. Use `-OutputRoot` to pick a different new directory.
+The original manifests under `artifacts/` are Git-ignored. Their small saved specs are committed under [evaluation-specs](evaluation-specs), so a fresh clone needs neither archived run artifacts nor an Ollama server for this step. The script first regenerates the evaluation artifacts and checks each manifest against its saved spec, then runs the audit and compares the generated tables with this README. It prints any table diff and fails on a mismatch or incomplete run. Use `-OutputRoot` to pick a different new directory and `-Jobs` to lower the audit concurrency if the host hits MCP timeouts.
 
 ## Fault coordinate catalog
 

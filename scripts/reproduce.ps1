@@ -1,6 +1,6 @@
 param(
     [string]$OutputRoot = 'artifacts/reproduced',
-    [ValidateRange(1, 12)][int]$Jobs = 8
+    [ValidateRange(1, 12)][int]$Jobs = 6
 )
 
 $ErrorActionPreference = 'Stop'
