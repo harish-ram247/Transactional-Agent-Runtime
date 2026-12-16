@@ -19,6 +19,8 @@ An AI agent can ask a payment service to charge a customer and lose the reply af
 
 ## How it works
 
+[Project architecture](docs/SYSTEM-DESIGN.md#project-architecture) · [System design and crash recovery sequence](docs/SYSTEM-DESIGN.md#system-design--recovery-after-payment-capture)
+
 ```mermaid
 flowchart LR
     A["Scripted agent or local Ollama"] -->|Proposes a plan| R["Workflow runtime"]
