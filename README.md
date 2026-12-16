@@ -321,3 +321,7 @@ docker run --rm txagent faults
 ```
 
 The runtime covers one simulated request per isolated run. Distributed execution, external providers, and unrestricted replanning remain outside this scope.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
