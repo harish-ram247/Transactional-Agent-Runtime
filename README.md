@@ -2,15 +2,41 @@
 
 [![CI](https://github.com/harish-ram247/Transactional-Agent-Runtime/actions/workflows/ci.yml/badge.svg)](https://github.com/harish-ram247/Transactional-Agent-Runtime/actions/workflows/ci.yml)
 
-A research runtime for simulated order fulfilment, trip booking, and account changes. A scripted or local Ollama agent proposes a plan. The runtime validates it, dispatches tools to SQLite-backed MCP servers, and recovers or compensates failed work. Confirmation follows the workflow's commit point. All effects stay local.
+A **fault-tolerant workflow runtime for AI agents**. It validates plans, recovers interrupted tool calls, and checks reported outcomes across simulated order fulfilment, trip booking, and account changes.
+
+[Watch the demo](#powershell-demo) · [See how it works](#how-it-works) · [Review the results](#results-summary) · [Run it locally](#run-it) · [Read the limits](#limits)
+
+## The problem
+
+An AI agent can ask a payment service to charge a customer and lose the reply after the charge goes through. Retrying blindly could charge the customer twice. Reporting success without checking could confirm an unpaid order. The same uncertainty arises whenever an agent completes a task across several services and loses track of one action.
 
 ## PowerShell demo
 
-The recording starts with a scripted order that crashes after payment capture. It shows the worker restart, the recovery lookup, and read-only SQLite queries confirming one capture and one confirmation. The Ollama run then shows the runtime rejecting a misordered plan, accepting the corrected plan, and checking the model's final success claim. [Download the 68-second recording (MP4)](docs/txagent-live-powershell-recovery.mp4?raw=true)
+1. **Scripted run.** The payment service commits the charge, then an injected crash stops the worker before it saves the result. The harness restarts the worker. The runtime looks up the original operation key, finds the committed charge, and sends confirmation. Read-only SQLite queries show one capture and one confirmation.
+2. **Ollama run.** A local model proposes charging before shipment is prepared. The runtime rejects that plan before dispatch and accepts the corrected plan. The same recovery mechanism handles the crash, and the runtime checks the model's success claim before publication.
 
-## Project status
+[Download the 68-second narrated recording (MP4)](docs/txagent-live-powershell-recovery.mp4?raw=true)
 
-This research prototype uses simulated services and covers one family of three workflows spanning order fulfilment, trip booking, and account changes. It is not production software.
+## How it works
+
+```mermaid
+flowchart LR
+    A["Scripted agent or local Ollama"] -->|Proposes a plan| R["Workflow runtime"]
+    R <-->|Records and reads progress| J[("SQLite journal")]
+    R <-->|Calls tools and checks status| S["Simulated MCP services"]
+    R --> O["Published outcome"]
+```
+
+- **Validate before execution.** Each workflow defines which tools are allowed and in what order. The runtime checks the proposed plan before it dispatches any calls.
+- **Recover uncertain writes.** Recoverable policies save what they intend to do before sending the request. A stable operation key lets the next worker ask the service whether that action already happened.
+- **Undo earlier work when safe.** Before the workflow's commit point, compensation can reverse completed steps in the opposite order. The runtime reports `repair_required` when it cannot safely resolve the remaining work.
+- **Verify the outcome.** The full policy checks the agent's claim before publication. The evaluation separately compares service records with the published claim.
+
+**Engineering stack:** Python, asyncio, Pydantic, SQLite, MCP, and optional local Ollama. Tests use pytest and Hypothesis, and CI runs on Ubuntu and Windows.
+
+## Evaluation scope
+
+The evaluation uses simulated services and covers injected single faults at defined checkpoints, seeded combinations of faults, and stateful fault tests. The local Ollama experiments measure plan proposals and outcome claims in the same simulated environment. See [Limits](#limits) for the boundaries of the testing scope.
 
 The [verified CI run for `7b5767f`](https://github.com/harish-ram247/Transactional-Agent-Runtime/actions/runs/49081333117) passed on both `ubuntu-latest` and `windows-latest`. See the [v0.1.0 release notes](docs/RELEASE-v0.1.0.md) for reproduction steps and known limits.
 
